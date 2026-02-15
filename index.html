@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>小4 図形クイズ（角度・断面）</title>
+    <style>
+        :root {
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans JP", sans-serif;
+        }
+
+        body {
+            margin: 0;
+            background: #0b1020;
+            color: #eef2ff;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+        }
+
+        .app {
+            width: min(1040px, 95vw);
+            background: rgba(255, 255, 255, .06);
+            border: 1px solid rgba(255, 255, 255, .14);
+            border-radius: 18px;
+            padding: 18px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, .35);
+        }
+
+        h1 {
+            margin: 6px 0 14px;
+            font-size: 22px;
+        }
+
+        .top {
+            display: grid;
+            grid-template-columns: 1.25fr .75fr;
+            gap: 12px;
+        }
+
+        @media (max-width: 860px) {
+            .top {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: rgba(255, 255, 255, .07);
+            border: 1px solid rgba(255, 255, 255, .12);
+            border-radius: 16px;
+            padding: 14px;
+        }
+
+        .row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        button,
+        select {
+            font-size: 16px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, .16);
+            background: rgba(0, 0, 0, .25);
+            color: #eef2ff;
+            padding: 10px 12px;
+            cursor: pointer;
+        }
+
+        button.primary {
+            background: rgba(99, 102, 241, .28);
+        }
+
+        button.primary:hover {
+            background: rgba(99, 102, 241, .38);
+        }
+
+        button:hover {
+            background: rgba(255, 255, 255, .10);
+        }
+
+        canvas {
+            width: 100%;
+            height: auto;
+            background: rgba(0, 0, 0, .18);
+            border: 1px solid rgba(255, 255, 255, .12);
+            border-radius: 14px;
+        }
+
+        .qtitle {
+            font-size: 16px;
+            opacity: .95;
+            margin: 4px 0 10px;
+        }
+
+        .choices {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        @media (max-width: 560px) {
+            .choices {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .pill {
+            padding: 8px 12px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .08);
+            border: 1px solid rgba(255, 255, 255, .12);
+        }
+
+        .ok {
+            color: #86efac;
+        }
+
+        .ng {
+            color: #fca5a5;
+        }
+
+        .hint {
+            font-size: 13px;
+            opacity: .85;
+            margin-top: 10px;
+            line-height: 1.55;
+        }
+
+        .big {
+            font-size: 18px;
+            font-weight: 750;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app">
+        <h1>📐 小4 図形クイズ（角度・断面）</h1>
+
+        <div class="top">
+            <div class="card">
+                <div class="row">
+                    <div>
+                        <div style="font-size:12px; opacity:.85;">モード</div>
+                        <select id="mode">
+                            <option value="mix" selected>まぜる（おすすめ）</option>
+                            <option value="angle">角度クイズ</option>
+                            <option value="section">断面クイズ</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <div style="font-size:12px; opacity:.85;">レベル</div>
+                        <select id="level">
+                            <option value="1">レベル1（基本）</option>
+                            <option value="2" selected>レベル2（小4おすすめ）</option>
+                            <option value="3">レベル3（チャレンジ）</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <div style="font-size:12px; opacity:.85;">問題数</div>
+                        <select id="total">
+                            <option>10</option>
+                            <option selected>20</option>
+                            <option>30</option>
+                        </select>
+                    </div>
+
+                    <div style="margin-left:auto" class="row">
+                        <button class="primary" id="startBtn">スタート</button>
+                        <button id="nextBtn">つぎ</button>
+                        <button id="resetBtn">リセット</button>
+                    </div>
+                </div>
+
+                <div class="qtitle" id="qtitle">スタートを押してね！</div>
+                <canvas id="cv" width="900" height="520"></canvas>
+                <div class="choices" id="choices"></div>
+                <div class="hint" id="message"></div>
+            </div>
+
+            <div class="card">
+                <div class="row">
+                    <div class="pill">のこり：<b id="remain">-</b></div>
+                    <div class="pill">せいかい：<b class="ok" id="correct">0</b></div>
+                    <div class="pill">まちがい：<b class="ng" id="wrong">0</b></div>
+                    <div class="pill">れんぞく：<b id="streak">0</b></div>
+                </div>
+
+                <div style="margin-top:12px;" class="big">小4向けコツ</div>
+                <div class="hint">
+                    ✅ 直角=90° / 一直線=180°<br />
+                    ✅ 三角形の角の和=180°<br />
+                    ✅ 外角=となり2つの内角の和（レベル2）<br />
+                    ✅ 平行線の錯角・同位角（レベル3）
+                </div>
+
+                <div style="margin-top:12px;" class="big">断面のコツ</div>
+                <div class="hint">
+                    ・円柱：横=円 / たて=長方形<br />
+                    ・円錐：横=円 / 頂点を通る=三角形<br />
+                    ・直方体：面と平行に切る=長方形<br />
+                    ・立方体：ななめに切ると六角形になることがある（入門）
+                </div>
+
+                <div style="margin-top:12px;" class="big">あそび方</div>
+                <div class="hint">
+                    ・答えを押すだけ（入力いらない）<br />
+                    ・正解したら「つぎ」で次へ<br />
+                    ・まちがえてもOK。どんどん解こう！
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (() => {
+            const $ = (id) => document.getElementById(id);
+            const cv = $("cv");
+            const ctx = cv.getContext("2d");
+
+            const modeEl = $("mode");
+            const levelEl = $("level");
+            const totalEl = $("total");
+            const startBtn = $("startBtn");
+            const nextBtn = $("nextBtn");
+            const resetBtn = $("resetBtn");
+            const choicesEl = $("choices");
+            const qtitleEl = $("qtitle");
+            const msgEl = $("message");
+
+            const remainEl = $("remain");
+            const correctEl = $("correct");
+            const wrongEl = $("wrong");
+            const streakEl = $("streak");
+
+            let state = null;
+
+            // ===== roundRect polyfill =====
+            if (!CanvasRenderingContext2D.prototype.roundRect) {
+                CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+                    const rr = Math.min(r, w / 2, h / 2);
+                    this.beginPath();
+                    this.moveTo(x + rr, y);
+                    this.arcTo(x + w, y, x + w, y + h, rr);
+                    this.arcTo(x + w, y + h, x, y + h, rr);
+                    this.arcTo(x, y + h, x, y, rr);
+                    this.arcTo(x, y, x + w, y, rr);
+                    this.closePath();
+                    return this;
+                };
+            }
+
+            // ===== drawing helpers =====
+            function clear() {
+                ctx.clearRect(0, 0, cv.width, cv.height);
+                ctx.save();
+                ctx.globalAlpha = 0.14;
+                ctx.strokeStyle = "#ffffff";
+                for (let x = 0; x <= cv.width; x += 60) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, cv.height); ctx.stroke(); }
+                for (let y = 0; y <= cv.height; y += 60) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cv.width, y); ctx.stroke(); }
+                ctx.restore();
+            }
+
+            function text(x, y, t, size = 20, align = "left") {
+                ctx.save();
+                ctx.fillStyle = "#eef2ff";
+                ctx.font = `750 ${size}px system-ui, -apple-system, Segoe UI, Noto Sans JP`;
+                ctx.textAlign = align;
+                ctx.fillText(t, x, y);
+                ctx.restore();
+            }
+
+            function line(x1, y1, x2, y2, w = 8) {
+                ctx.save();
+                ctx.strokeStyle = "#eef2ff";
+                ctx.lineWidth = w;
+                ctx.lineCap = "round";
+                ctx.beginPath();
+                ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            function arc(cx, cy, r, a1, a2) {
+                ctx.save();
+                ctx.strokeStyle = "#a5b4fc";
+                ctx.lineWidth = 10;
+                ctx.beginPath();
+                ctx.arc(cx, cy, r, a1, a2);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            function dashedLine(x1, y1, x2, y2) {
+                ctx.save();
+                ctx.strokeStyle = "#a5b4fc";
+                ctx.lineWidth = 7;
+                ctx.setLineDash([14, 10]);
+                ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+                ctx.restore();
+            }
+
+            // ===== utilities =====
+            function shuffle(arr) {
+                for (let i = arr.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [arr[i], arr[j]] = [arr[j], arr[i]];
+                }
+                return arr;
+            }
+
+            function makeChoices(correct) {
+                const set = new Set([correct]);
+                const deltas = [-40, -30, -20, -10, 10, 20, 30, 40];
+                while (set.size < 4) {
+                    const d = deltas[Math.floor(Math.random() * deltas.length)];
+                    const v = correct + d;
+                    if (v > 0 && v < 180) set.add(v);
+                }
+                return shuffle(Array.from(set)).map(v => `${v}°`);
+            }
+
+            function makeChoicesText(correct, pool) {
+                const set = new Set([correct]);
+                const others = pool.filter(x => x !== correct);
+                while (set.size < 4 && others.length) {
+                    set.add(others.splice(Math.floor(Math.random() * others.length), 1)[0]);
+                }
+                while (set.size < 4) set.add(correct);
+                return shuffle(Array.from(set));
+            }
+
+            function parseChoice(choice) {
+                if (typeof choice === "string" && choice.endsWith("°")) return Number(choice.replace("°", ""));
+                return choice;
+            }
+
+            // ===== ANGLE QUESTIONS =====
+            function straightLineQuestion(given) {
+                const correct = 180 - given;
+                const choices = makeChoices(correct);
+                return {
+                    type: "angle",
+                    title: `一直線（180°）。となりの角は何度？（${given}°のとなり）`,
+                    choices, correct,
+                    draw() {
+                        clear();
+                        const cx = 450, cy = 290;
+                        line(cx - 320, cy, cx + 320, cy, 10);
+                        const rad = (-given) * Math.PI / 180;
+                        const x2 = cx + 260 * Math.cos(rad);
+                        const y2 = cy + 260 * Math.sin(rad);
+                        line(cx, cy, x2, y2, 10);
+                        arc(cx, cy, 90, rad, Math.PI);
+                        text(450, 60, "角度クイズ", 26, "center");
+                        text(450, 95, "一直線=180°", 18, "center");
+                        text(cx - 30, cy - 25, `${given}°`, 22, "right");
+                        text(450, 470, "？° をえらんでね", 22, "center");
+                    }
+                };
+            }
+
+            function triangleQuestion(a, b) {
+                const correct = 180 - a - b;
+                const choices = makeChoices(correct);
+                return {
+                    type: "angle",
+                    title: `三角形の角の和=180°。のこりの角は？（${a}°と${b}°）`,
+                    choices, correct,
+                    draw() {
+                        clear();
+                        const p1 = { x: 260, y: 390 }, p2 = { x: 640, y: 390 }, p3 = { x: 480, y: 180 };
+                        line(p1.x, p1.y, p2.x, p2.y, 10);
+                        line(p2.x, p2.y, p3.x, p3.y, 10);
+                        line(p3.x, p3.y, p1.x, p1.y, 10);
+                        text(450, 60, "角度クイズ", 26, "center");
+                        text(450, 95, "三角形の角の和=180°", 18, "center");
+                        text(p1.x + 12, p1.y - 12, `${a}°`, 22, "left");
+                        text(p2.x - 12, p2.y - 12, `${b}°`, 22, "right");
+                        text(450, 470, "？° をえらんでね", 22, "center");
+                    }
+                };
+            }
+
+            function isoscelesTriangleQuestion(equalDeg) {
+                // 二等辺三角形：底角 equalDeg が2つ
+                return triangleQuestion(equalDeg, equalDeg);
+            }
+
+            function exteriorAngleQuestion(a, b) {
+                // 外角 = となり合わない2つの内角の和
+                const correct = a + b;
+                const choices = makeChoices(correct);
+                return {
+                    type: "angle",
+                    title: `三角形の外角は？（となり2つの内角が ${a}° と ${b}°）`,
+                    choices, correct,
+                    draw() {
+                        clear();
+                        const p1 = { x: 260, y: 390 }, p2 = { x: 640, y: 390 }, p3 = { x: 480, y: 180 };
+                        line(p1.x, p1.y, p2.x, p2.y, 10);
+                        line(p2.x, p2.y, p3.x, p3.y, 10);
+                        line(p3.x, p3.y, p1.x, p1.y, 10);
+                        // 底辺を延長して外角を示す
+                        line(p2.x, p2.y, p2.x + 220, p2.y, 10);
+
+                        text(450, 60, "角度クイズ", 26, "center");
+                        text(450, 95, "外角 = となり2つの内角の和", 18, "center");
+                        text(p1.x + 12, p1.y - 12, `${a}°`, 22, "left");
+                        text(p3.x, p3.y + 30, `${b}°`, 22, "center");
+                        text(p2.x + 120, p2.y - 22, "外角？", 22, "center");
+                        text(450, 470, "？° をえらんでね", 22, "center");
+                    }
+                };
+            }
+
+            function parallelLinesQuestion(given, type = "same") {
+                // 平行線の同位角・錯角：答えは同じ角度 given
+                const correct = given;
+                const choices = makeChoices(correct);
+                const label = (type === "alt") ? "錯角" : "同位角";
+                return {
+                    type: "angle",
+                    title: `平行線の${label}：？° は何度？（${given}°と同じ）`,
+                    choices, correct,
+                    draw() {
+                        clear();
+                        text(450, 60, "角度クイズ", 26, "center");
+                        text(450, 95, `平行線の${label}`, 18, "center");
+                        // 2本の平行線
+                        line(180, 220, 720, 220, 10);
+                        line(180, 360, 720, 360, 10);
+                        // 横切り線
+                        line(260, 440, 660, 140, 10);
+                        // given と ? の位置（雰囲気で）
+                        text(310, 395, `${given}°`, 22, "center");
+                        text(605, 205, "？°", 22, "center");
+                    }
+                };
+            }
+
+            function getAngleBankByLevel(lv) {
+                if (lv === "1") {
+                    return [
+                        () => straightLineQuestion(30),
+                        () => straightLineQuestion(45),
+                        () => straightLineQuestion(60),
+                        () => triangleQuestion(40, 60),
+                        () => triangleQuestion(50, 50),
+                    ];
+                }
+                if (lv === "2") { // 小4おすすめ
+                    return [
+                        () => straightLineQuestion(60),
+                        () => straightLineQuestion(120),
+                        () => triangleQuestion(30, 80),
+                        () => triangleQuestion(70, 60),
+                        () => isoscelesTriangleQuestion(50),
+                        () => isoscelesTriangleQuestion(40),
+                        () => exteriorAngleQuestion(40, 60),
+                        () => exteriorAngleQuestion(50, 50),
+                    ];
+                }
+                return [ // lv=3 チャレンジ
+                    () => parallelLinesQuestion(35, "same"),
+                    () => parallelLinesQuestion(55, "alt"),
+                    () => exteriorAngleQuestion(30, 70),
+                    () => triangleQuestion(65, 55),
+                ];
+            }
+
+            // ===== SECTION QUESTIONS =====
+            function drawCylinder(cx, topY, w, h) {
+                const x = cx - w / 2, y = topY;
+                const rx = w / 2, ry = 40;
+                ctx.save();
+                ctx.strokeStyle = "#eef2ff"; ctx.lineWidth = 8;
+                ctx.beginPath(); ctx.ellipse(cx, y, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + h); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(x + w, y); ctx.lineTo(x + w, y + h); ctx.stroke();
+                ctx.beginPath(); ctx.ellipse(cx, y + h, rx, ry, 0, 0, Math.PI); ctx.stroke();
+                ctx.setLineDash([10, 8]);
+                ctx.beginPath(); ctx.ellipse(cx, y + h, rx, ry, 0, Math.PI, Math.PI * 2); ctx.stroke();
+                ctx.restore();
+            }
+
+            function drawCone(cx, topY, w, h) {
+                const x = cx - w / 2, y = topY;
+                const rx = w / 2, ry = 42;
+                const apex = { x: cx, y: y };
+                const baseY = y + h;
+                ctx.save();
+                ctx.strokeStyle = "#eef2ff"; ctx.lineWidth = 8;
+                ctx.beginPath(); ctx.moveTo(apex.x, apex.y); ctx.lineTo(x, baseY); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(apex.x, apex.y); ctx.lineTo(x + w, baseY); ctx.stroke();
+                ctx.beginPath(); ctx.ellipse(cx, baseY, rx, ry, 0, 0, Math.PI); ctx.stroke();
+                ctx.setLineDash([10, 8]);
+                ctx.beginPath(); ctx.ellipse(cx, baseY, rx, ry, 0, Math.PI, Math.PI * 2); ctx.stroke();
+                ctx.restore();
+            }
+
+            function drawBox(x, y, w, h) {
+                const dx = 60, dy = -50;
+                ctx.save();
+                ctx.strokeStyle = "#eef2ff"; ctx.lineWidth = 8;
+                ctx.strokeRect(x, y, w, h);
+                ctx.strokeRect(x + dx, y + dy, w, h);
+                line(x, y, x + dx, y + dy, 8);
+                line(x + w, y, x + w + dx, y + dy, 8);
+                line(x, y + h, x + dx, y + h + dy, 8);
+                line(x + w, y + h, x + w + dx, y + h + dy, 8);
+                ctx.restore();
+            }
+
+            function drawShapeThumb(cx, cy, label) {
+                ctx.save();
+                ctx.fillStyle = "rgba(255,255,255,.06)";
+                ctx.strokeStyle = "rgba(255,255,255,.18)";
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.roundRect(cx - 70, cy - 55, 140, 110, 14);
+                ctx.fill(); ctx.stroke();
+                ctx.restore();
+
+                ctx.save();
+                ctx.strokeStyle = "#a5b4fc"; ctx.lineWidth = 8;
+                if (label === "円") {
+                    ctx.beginPath(); ctx.arc(cx, cy, 28, 0, Math.PI * 2); ctx.stroke();
+                } else if (label === "三角形") {
+                    ctx.beginPath(); ctx.moveTo(cx, cy - 32); ctx.lineTo(cx - 32, cy + 28); ctx.lineTo(cx + 32, cy + 28); ctx.closePath(); ctx.stroke();
+                } else if (label === "長方形") {
+                    ctx.strokeRect(cx - 38, cy - 26, 76, 52);
+                } else { // 六角形
+                    const r = 30;
+                    ctx.beginPath();
+                    for (let i = 0; i < 6; i++) {
+                        const a = Math.PI / 3 * i - Math.PI / 6;
+                        const x = cx + r * Math.cos(a);
+                        const y = cy + r * Math.sin(a);
+                        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                    }
+                    ctx.closePath(); ctx.stroke();
+                }
+                ctx.restore();
+
+                ctx.save();
+                ctx.fillStyle = "#eef2ff";
+                ctx.font = "700 14px system-ui, -apple-system, Segoe UI, Noto Sans JP";
+                ctx.textAlign = "center";
+                ctx.fillText(label, cx, cy + 60);
+                ctx.restore();
+            }
+
+            function sectionQuestion(kind) {
+                const bank = {
+                    "cyl_h": { solid: "円柱", cut: "横にスパッ（底面と平行）", ans: "円" },
+                    "cyl_v": { solid: "円柱", cut: "たてにスパッ（軸を通る）", ans: "長方形" },
+                    "cone_h": { solid: "円錐", cut: "横にスパッ（底面と平行）", ans: "円" },
+                    "cone_apex": { solid: "円錐", cut: "先っぽ（頂点）を通るように切る", ans: "三角形" },
+                    "box_any": { solid: "直方体", cut: "面と平行にスパッと切る", ans: "長方形" },
+                    "cube_diag": { solid: "立方体", cut: "ななめに切る（3つの面を通る）", ans: "六角形" },
+                }[kind];
+
+                const correct = bank.ans;
+                const choices = makeChoicesText(correct, ["円", "三角形", "長方形", "六角形"]);
+
+                return {
+                    type: "section",
+                    title: `${bank.solid}を「${bank.cut}」切った断面の形は？`,
+                    choices,
+                    correct,
+                    draw() {
+                        clear();
+                        text(450, 60, "断面クイズ", 26, "center");
+                        text(450, 95, "立体を切ったときの形（断面）", 18, "center");
+
+                        // left: solid drawing + slice
+                        if (bank.solid === "円柱") {
+                            drawCylinder(300, 160, 300, 240);
+                            if (kind === "cyl_h") dashedLine(210, 280, 390, 280);
+                            if (kind === "cyl_v") dashedLine(300, 150, 300, 420);
+                        } else if (bank.solid === "円錐") {
+                            drawCone(300, 150, 300, 260);
+                            if (kind === "cone_h") dashedLine(210, 300, 390, 300);
+                            if (kind === "cone_apex") dashedLine(240, 180, 360, 420);
+                        } else {
+                            // box / cube
+                            drawBox(240, 190, 420, 300);
+                            if (kind === "cube_diag") {
+                                // 斜めの切断（雰囲気のライン）
+                                dashedLine(250, 240, 610, 410);
+                            } else {
+                                dashedLine(240, 300, 420, 300);
+                            }
+                        }
+
+                        // right: shape thumbnails
+                        text(690, 150, "えらぶ形のイメージ", 18, "center");
+                        drawShapeThumb(600, 190, "円");
+                        drawShapeThumb(780, 190, "三角形");
+                        drawShapeThumb(600, 330, "長方形");
+                        drawShapeThumb(780, 330, "六角形");
+                    }
+                };
+            }
+
+            const sectionBank = [
+                () => sectionQuestion("cyl_h"),
+                () => sectionQuestion("cyl_v"),
+                () => sectionQuestion("cone_h"),
+                () => sectionQuestion("cone_apex"),
+                () => sectionQuestion("box_any"),
+                () => sectionQuestion("cube_diag"),
+            ];
+
+            // ===== selection / game flow =====
+            function pickQuestion() {
+                const mode = modeEl.value;
+                const angleBank = getAngleBankByLevel(levelEl.value);
+                const pick = (arr) => arr[Math.floor(Math.random() * arr.length)]();
+                if (mode === "angle") return pick(angleBank);
+                if (mode === "section") return pick(sectionBank);
+                return (Math.random() < 0.62) ? pick(angleBank) : pick(sectionBank);
+            }
+
+            function updateStats() {
+                if (!state) {
+                    remainEl.textContent = "-";
+                    correctEl.textContent = "0";
+                    wrongEl.textContent = "0";
+                    streakEl.textContent = "0";
+                    qtitleEl.textContent = "スタートを押してね！";
+                    msgEl.textContent = "";
+                    choicesEl.innerHTML = "";
+                    clear();
+                    text(450, 260, "スタートを押してね！", 28, "center");
+                    return;
+                }
+                remainEl.textContent = String(state.total - state.done);
+                correctEl.textContent = String(state.correct);
+                wrongEl.textContent = String(state.wrong);
+                streakEl.textContent = String(state.streak);
+            }
+
+            function renderQuestion() {
+                const q = state.current;
+                qtitleEl.textContent = q.title;
+                q.draw();
+                msgEl.textContent = "";
+                choicesEl.innerHTML = "";
+                q.choices.forEach((c) => {
+                    const b = document.createElement("button");
+                    b.textContent = c;
+                    b.addEventListener("click", () => answer(c));
+                    choicesEl.appendChild(b);
+                });
+            }
+
+            function start() {
+                state = { total: Number(totalEl.value), done: 0, correct: 0, wrong: 0, streak: 0, current: null, locked: false };
+                next();
+                updateStats();
+            }
+
+            function next() {
+                if (!state) return;
+                if (state.done >= state.total) {
+                    finish();
+                    return;
+                }
+                state.locked = false;
+                state.current = pickQuestion();
+                updateStats();
+                renderQuestion();
+            }
+
+            function answer(choice) {
+                if (!state || state.locked) return;
+                state.locked = true;
+
+                const q = state.current;
+                const user = parseChoice(choice);
+                const ok = (user === q.correct);
+
+                state.done += 1;
+
+                if (ok) {
+                    state.correct += 1;
+                    state.streak += 1;
+                    msgEl.innerHTML = `<span class="ok">せいかい！</span> 🎉（「つぎ」で次へ）`;
+                } else {
+                    state.wrong += 1;
+                    state.streak = 0;
+                    const suffix = (typeof q.correct === "number") ? "°" : "";
+                    msgEl.innerHTML = `<span class="ng">ちがうよ</span>（こたえ：<b>${q.correct}${suffix}</b>）`;
+                }
+                updateStats();
+            }
+
+            function finish() {
+                const score = Math.round((state.correct / state.total) * 100);
+                clear();
+                text(450, 240, `おわり！ ${state.correct}/${state.total}（${score}点）`, 32, "center");
+                text(450, 290, "もう一回やる？「スタート」でやり直せるよ。", 18, "center");
+                choicesEl.innerHTML = "";
+                msgEl.textContent = "";
+                qtitleEl.textContent = "結果";
+                updateStats();
+            }
+
+            function reset() {
+                state = null;
+                updateStats();
+            }
+
+            startBtn.addEventListener("click", start);
+            nextBtn.addEventListener("click", next);
+            resetBtn.addEventListener("click", reset);
+
+            updateStats();
+        })();
+    </script>
+</body>
+
+</html>
